@@ -33,7 +33,7 @@ Para um teste real, habilite **Configuração de logomarcas com IA** no Django A
 ## Implantação em produção
 
 1. Mantenha a geração desativada durante a implantação. Faça backup do PostgreSQL e do diretório `private-theme-media/`.
-2. Instale o código. Execute `python manage.py migrate` e `python manage.py collectstatic --noinput` com o ambiente de produção. Reinicie o Gunicorn pelo procedimento normal do servidor. Nenhuma nova dependência Python é necessária.
+2. Instale o código. Execute `python manage.py migrate` e `python manage.py collectstatic --noinput` com o ambiente de produção. Rei Gunicorn pelo procedimento normal do servidor. Nenhuma nova dependência Python é necessária.
 3. Configure um serviço de fila separado, com a mesma conta, diretório de trabalho, configuração do banco e armazenamento privado do serviço web. Em implantações com mais de um host, compartilhe o volume `private-theme-media/` entre o worker e todos os servidores web.
 4. Use um timer systemd para executar uma geração por chamada. O timeout do serviço limita a execução completa, além do timeout de rede da aplicação. Substitua os caminhos de exemplo pelos do servidor.
 
