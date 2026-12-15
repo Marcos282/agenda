@@ -66,3 +66,81 @@ SEGMENTS = {
         ],
     },
 }
+
+
+NICHE_PAGES = {
+    'sistema-de-agendamento-para-barbearia': {
+        **SEGMENTS['barbearia'],
+        'title': 'Sistema de agendamento online para barbearias',
+        'label': 'Sistema de agendamento para barbearia',
+    },
+    'agenda-online-para-barbeiros': {
+        'label': 'Agenda online para barbeiros',
+        'title': 'Agenda online para barbeiros',
+        'description': 'Publique seus horários de corte e barba e receba reservas pelo seu link, mesmo enquanto atende, com a agenda online do Tá Combinado.',
+        'intro': 'Quem trabalha na cadeira pode compartilhar uma agenda própria e deixar o cliente escolher o próximo horário enquanto o corte atual segue.',
+        'benefits': [
+            ('Monte sua semana', 'Configure os dias de atendimento e reserve intervalos para almoço, deslocamento ou compromissos pessoais.'),
+            ('Compartilhe seu link individual', 'Envie sua página na conversa ou coloque o link na bio para que o cliente encontre seus serviços e horários.'),
+            ('Prepare o próximo atendimento', 'Consulte os horários do dia e confira o serviço escolhido antes de o cliente chegar.'),
+        ],
+    },
+    'software-para-barbearia': {
+        'label': 'Software para barbearia',
+        'title': 'Software para barbearia',
+        'description': 'Gerencie equipe, catálogo de cortes, preços e reservas em um painel para barbearias, com página pública e lembretes pelo WhatsApp.',
+        'intro': 'Quem administra várias cadeiras pode usar o Tá Combinado para manter o catálogo e as agendas da equipe atualizados a partir do mesmo painel.',
+        'benefits': [
+            ('Organize o catálogo por profissional', 'Associe os serviços aos barbeiros que os executam e cadastre preço e duração para cada oferta.'),
+            ('Consulte os horários da equipe', 'Filtre a agenda diária por profissional para acompanhar a ocupação das cadeiras.'),
+            ('Configure lembretes para a loja', 'Conecte o WhatsApp do estabelecimento e escolha a mensagem e a antecedência do lembrete.'),
+        ],
+    },
+    'agenda-online-para-salao-de-beleza': {
+        **SEGMENTS['salao-de-beleza'], 'title': 'Agenda online para salão de beleza',
+    },
+    'sistema-de-agendamento-para-dentistas': SEGMENTS['dentistas'],
+    'sistema-de-agendamento-para-podologas': {
+        **SEGMENTS['podologia'], 'title': 'Sistema de agendamento para podólogas',
+        'label': 'Podólogas e podólogos',
+    },
+    'agendamento-online-para-esteticistas': {
+        **SEGMENTS['estetica'], 'title': 'Agendamento online para esteticistas',
+        'label': 'Esteticistas',
+    },
+    'agenda-online-autonomos': SEGMENTS['autonomos'],
+    'sistema-de-agendamento-com-whatsapp': {
+        'label': 'Agendamento com WhatsApp',
+        'title': 'Sistema de agendamento com WhatsApp',
+        'description': 'Compartilhe sua agenda pelo WhatsApp e envie confirmações e lembretes automáticos para reservas feitas pelo link do Tá Combinado.',
+        'intro': 'Envie o link da sua agenda pelo WhatsApp. O cliente escolhe um horário disponível na página de reservas, e você acompanha o atendimento pelo painel.',
+        'benefits': [
+            ('Compartilhe o link na conversa', 'Envie a página do estabelecimento quando alguém perguntar pelos próximos horários. O cliente confere os serviços, escolhe um horário e informa nome e WhatsApp para reservar.'),
+            ('Confirme novos agendamentos', 'Conecte o WhatsApp do estabelecimento e ative o envio de confirmações para avisar quando a reserva for registrada.'),
+            ('Lembre o cliente antes do horário', 'Ative os lembretes, escolha a antecedência e personalize a mensagem que o cliente recebe antes do atendimento.'),
+        ],
+    },
+}
+
+BARBER_PHOTO = ('barbearia.webp', 'Barbeiro corta o cabelo de um cliente na barbearia')
+
+NICHE_PHOTOS = {
+    'sistema-de-agendamento-para-barbearia': BARBER_PHOTO,
+    'agenda-online-para-barbeiros': BARBER_PHOTO,
+    'software-para-barbearia': BARBER_PHOTO,
+    'agenda-online-para-salao-de-beleza': ('salao.webp', 'Cabeleireira seca o cabelo de uma cliente no salão'),
+    'sistema-de-agendamento-para-dentistas': ('dentistas.webp', 'Dentista consulta um tablet no consultório'),
+    'sistema-de-agendamento-para-podologas': ('podologia.webp', 'Podóloga prepara a sala de atendimento'),
+    'agendamento-online-para-esteticistas': ('estetica.webp', 'Esteticista organiza a sala de atendimento'),
+    'agenda-online-autonomos': ('autonomos.webp', 'Profissional autônomo consulta um tablet no estúdio'),
+    'sistema-de-agendamento-com-whatsapp': ('whatsapp.webp', 'Profissional consulta o celular no balcão'),
+}
+
+# Endereços publicados anteriormente continuam levando à página equivalente.
+LEGACY_NICHES = {
+    'agenda-online-barbearia': 'sistema-de-agendamento-para-barbearia',
+    'agenda-online-salao-de-beleza': 'agenda-online-para-salao-de-beleza',
+    'agenda-online-dentistas': 'sistema-de-agendamento-para-dentistas',
+    'agenda-online-podologia': 'sistema-de-agendamento-para-podologas',
+    'agenda-online-estetica': 'agendamento-online-para-esteticistas',
+}

@@ -1,0 +1,8 @@
+{% extends 'admin/base_site.html' %}
+{% block content %}
+<p>Confirme a quantidade para enviar a solicitação à fila. A operação pode gerar cobrança da OpenAI.</p>
+<form method="post">{% csrf_token %}
+  <p>Quantidade padrão configurada: {{ default }}.</p>
+  {% for count in counts %}<button class="button" type="submit" name="count" value="{{ count }}">Gerar {{ count }} sugestões</button>{% endfor %}
+</form>
+{% endblock %}

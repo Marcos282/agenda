@@ -22,3 +22,5 @@ private-theme-media/
 
 # Arquivos temporários do Git
 FETCH_HEAD
+
+/private-blog-media/

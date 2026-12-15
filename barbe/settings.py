@@ -62,6 +62,7 @@ INSTALLED_APPS = [
     'tenants',
     'pagamentos',
     'usuarios',
+    'blog.apps.BlogConfig',
     'django.contrib.postgres',
     'profissionais',
     'catalogo',

@@ -1,0 +1,39 @@
+{% extends 'admin/base_site.html' %}
+{% block content %}
+<p><a href="{% url 'admin:blog_article_change' article.pk %}">{{ article.title }}</a> · {{ article.get_status_display }}</p>
+{% if publication_issues %}
+<h2>Pendências para aprovação</h2>
+<ul>{% for issue in publication_issues %}<li>{{ issue }}</li>{% endfor %}</ul>
+{% if article.cover_id and not article.cover.approved_at %}
+<p><a href="{% url 'admin:blog_cover_change' article.cover_id %}" target="_blank" rel="noopener">Abrir a capa selecionada para aprovar</a></p>
+{% endif %}
+{% endif %}
+{% if operation == 'generate_draft' %}
+<p>O modelo usa o título e a categoria salvos. Ele preenche somente artigos com conteúdo vazio. Você poderá editar o rascunho antes de publicar.</p>
+{% endif %}
+{% if operation == 'article' %}
+<p>A geração usa o título salvo <strong>{{ article.title }}</strong> e a categoria <strong>{{ article.category }}</strong>. Revise a proposta no <a href="{% url 'admin:blog_aijob_changelist' %}">histórico da IA</a> antes de aplicá-la.</p>
+{% if not generation_enabled %}<p>A IA está desativada. O artigo pode ser editado manualmente.</p>{% endif %}
+{% endif %}
+{% if label %}
+<form method="post">{% csrf_token %}
+  <input type="hidden" name="operation" value="{{ operation }}">
+  <input type="hidden" name="confirm" value="yes">
+  {% if operation == 'approve_date' or operation == 'schedule' %}
+  <p><label for="editorial-date">Data de publicação</label> <input id="editorial-date" name="day" type="date" value="{{ day }}"{% if operation == 'approve_date' %} required{% endif %}></p>
+  {% endif %}
+  {% if operation == 'approve_publish' %}
+  <p>Ao confirmar, você aprova a versão salva do artigo e a publica imediatamente.</p>
+  {% endif %}
+  {% if operation == 'publish' %}<p>O artigo ficará disponível publicamente assim que a publicação for confirmada.</p>{% endif %}
+  <button class="button" type="submit"{% if operation == 'article' and not generation_enabled %} disabled{% endif %}>Confirmar · {{ label }}</button>
+  <a href="{% url 'admin:blog_editorial' article.pk %}">Cancelar</a>
+</form>
+{% else %}
+<h2>Revisão e publicação</h2>
+<ul>{% for key, label in editorial %}<li><a href="?operation={{ key }}">{{ label }}</a></li>{% endfor %}</ul>
+<h2>Geração com IA</h2>
+<ul>{% for key, label in ai_actions %}<li><a href="?operation={{ key }}">{{ label }}</a></li>{% endfor %}</ul>
+<p>Os resultados ficam no <a href="{% url 'admin:blog_aijob_changelist' %}">histórico de utilização da IA</a>.</p>
+{% endif %}
+{% endblock %}

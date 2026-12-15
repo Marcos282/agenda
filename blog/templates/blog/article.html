@@ -1,0 +1,59 @@
+{% extends 'blog/base.html' %}
+{% load tz %}
+{% block content %}
+<article class="container blog-article"{% if not preview %} data-blog-article="{{ article.slug }}" data-event-url="{% url 'blog:event' article.slug %}"{% endif %}>
+  {% include 'usuarios/seo_breadcrumbs.html' %}
+  {% if preview %}<p class="notice">Pré-visualização administrativa · {{ article.get_status_display }}</p>{% endif %}
+  <header>
+    <a href="{{ article.category.get_absolute_url }}">{{ article.category.name }}</a>
+    <h1>{{ article.title }}</h1>
+    <p class="blog-byline">{{ article.author }}
+      {% if article.published_at %} · {% timezone 'America/Sao_Paulo' %}<time datetime="{{ article.published_at|date:'c' }}">{{ article.published_at|date:"d/m/Y" }}</time>{% endtimezone %}{% endif %}
+      · {{ article.reading_minutes }} min de leitura</p>
+  </header>
+  {% if cover_url %}
+  <figure>
+    <img src="{{ cover_url }}" alt="{{ article.cover.alt }}" width="1200" height="675" fetchpriority="high" decoding="async">
+    {% if article.cover.credit or article.cover.source %}
+    <figcaption>
+      {{ article.cover.credit }}{% if article.cover.source %} <a href="{{ article.cover.source }}" rel="noopener noreferrer">Fonte da imagem</a>{% endif %}
+    </figcaption>
+    {% endif %}
+  </figure>
+  {% endif %}
+  {% if outline %}
+  <nav class="manual-tip blog-outline" aria-label="Neste artigo">
+    <strong>Neste artigo</strong>
+    <ul>{% for block in outline %}<li {% if block.level == 3 %}class="blog-subheading"{% endif %}><a href="#{{ block.anchor }}">{{ block.text }}</a></li>{% endfor %}</ul>
+  </nav>
+  {% endif %}
+  <div class="blog-prose">
+    {% if rendered_content is not None %}{{ rendered_content }}{% else %}
+    {% for block in blocks %}
+      {% if block.level == 2 %}<h2 id="{{ block.anchor }}">{{ block.text }}</h2>
+      {% elif block.level == 3 %}<h3 id="{{ block.anchor }}">{{ block.text }}</h3>
+      {% else %}<p>{{ block.text }}</p>{% endif %}
+    {% endfor %}
+    {% endif %}
+  </div>
+  <aside class="manual-tip blog-cta">
+    <p>{{ article.cta_text }}</p>
+    <a class="ui-button" href="{% url article.cta_destination %}" data-blog-cta="{{ article.cta_destination }}">{{ article.cta_label }}</a>
+  </aside>
+  {% if not preview %}
+  <form hidden data-blog-token>{% csrf_token %}</form>
+  <nav class="blog-categories" aria-label="Compartilhar artigo">
+    <a class="ui-button ui-button-secondary" href="{{ share_whatsapp }}" rel="noopener noreferrer" data-blog-share>WhatsApp</a>
+    <a class="ui-button ui-button-secondary" href="{{ share_facebook }}" rel="noopener noreferrer">Facebook</a>
+    <button class="ui-button ui-button-secondary" type="button" data-blog-copy="{{ seo_url }}">Copiar link</button>
+    <span data-blog-copy-status aria-live="polite"></span>
+  </nav>
+  {% endif %}
+  {% if related %}
+  <section class="blog-related">
+    <h2>Artigos relacionados</h2>
+    <ul>{% for item in related %}<li><a href="{{ item.get_absolute_url }}">{{ item.title }}</a></li>{% endfor %}</ul>
+  </section>
+  {% endif %}
+</article>
+{% endblock %}

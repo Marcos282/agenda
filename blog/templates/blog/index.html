@@ -1,0 +1,53 @@
+{% extends 'blog/base.html' %}
+{% block content %}
+<section class="container blog-listing"{% if category %} data-blog-category="{{ category.slug }}"{% endif %}>
+  {% include 'usuarios/seo_breadcrumbs.html' %}
+  {% if category %}<h1>{{ category.name }}</h1>{% else %}
+  <h1>Blog do Tá Combinado</h1>
+  <p>Guias para organizar a agenda, conquistar clientes e administrar seu negócio.</p>
+  {% endif %}
+  <form class="manual-search-wrap blog-search" method="get">
+    <label for="blog-query">Pesquisar artigos</label>
+    <div class="manual-search-box">
+      <input id="blog-query" name="q" type="search" value="{{ query }}" maxlength="120">
+      <button class="ui-button" type="submit">Pesquisar</button>
+    </div>
+  </form>
+  {% if categories %}
+  <nav class="blog-categories" aria-label="Categorias do blog">
+    <a class="ui-button ui-button-secondary" href="{% url 'blog:index' %}"{% if not category %} aria-current="page"{% endif %}>Todos</a>
+    {% for item in categories %}
+    <a class="ui-button ui-button-secondary" href="{{ item.get_absolute_url }}"{% if item == category %} aria-current="page"{% endif %}>{{ item.name }}</a>
+    {% endfor %}
+  </nav>
+  {% endif %}
+  {% if featured %}
+  <section aria-label="Artigo em destaque" class="blog-featured">
+    {% include 'blog/card.html' with article=featured featured_card=True %}
+  </section>
+  {% endif %}
+  {% if page.object_list %}
+  {% if featured and page.object_list|length > 1 %}<h2>Artigos recentes</h2>{% endif %}
+  <div class="blog-grid">
+    {% for article in page.object_list %}
+    {% if article != featured %}{% include 'blog/card.html' %}{% endif %}
+    {% endfor %}
+  </div>
+  {% else %}
+  <p>{% if query %}Nenhum artigo corresponde à pesquisa.{% else %}Os primeiros artigos serão publicados aqui.{% endif %}</p>
+  {% endif %}
+  {% if page.has_other_pages %}
+  <nav aria-label="Paginação do blog" class="blog-categories">
+    {% if page.has_previous %}<a href="?{{ search_parameters }}page={{ page.previous_page_number }}">Anterior</a>{% endif %}
+    <span>Página {{ page.number }} de {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a href="?{{ search_parameters }}page={{ page.next_page_number }}">Próxima</a>{% endif %}
+  </nav>
+  {% endif %}
+  {% if popular %}
+  <section class="blog-related">
+    <h2>Artigos populares</h2>
+    <ul>{% for article in popular %}<li><a href="{{ article.get_absolute_url }}">{{ article.title }}</a></li>{% endfor %}</ul>
+  </section>
+  {% endif %}
+</section>
+{% endblock %}

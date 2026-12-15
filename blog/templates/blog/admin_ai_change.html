@@ -1,0 +1,12 @@
+{% extends 'admin/change_form.html' %}
+{% block content %}
+  {% if original.status == 'failed' %}
+  <p class="errornote">{{ original.error }} Você pode continuar trabalhando pelo editor do artigo.</p>
+  <form method="post" action="{% url 'admin:blog_ai_retry' original.pk %}">
+    {% csrf_token %}
+    <button class="button" type="submit">Tentar novamente</button>
+    {% if original.article_id %}<a href="{% url 'admin:blog_article_change' original.article_id %}">Continuar edição manual</a>{% endif %}
+  </form>
+  {% endif %}
+  {{ block.super }}
+{% endblock %}

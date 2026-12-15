@@ -1,0 +1,10 @@
+{% extends 'admin/base_site.html' %}
+{% block content %}
+<p>Confirme a geração dos assuntos selecionados. Somente assuntos aprovados são elegíveis, e a geração pode gerar cobrança.</p>
+<form method="post">{% csrf_token %}
+  <input type="hidden" name="action" value="{{ action }}">
+  <input type="hidden" name="confirm_generation" value="yes">
+  <ul>{% for subject in subjects %}<li>{{ subject.title }}<input type="hidden" name="_selected_action" value="{{ subject.pk }}"></li>{% endfor %}</ul>
+  <button type="submit" class="button">Confirmar e colocar na fila</button>
+</form>
+{% endblock %}

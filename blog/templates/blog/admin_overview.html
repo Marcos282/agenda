@@ -1,0 +1,18 @@
+{% extends 'admin/base_site.html' %}
+{% block content %}
+{% if warning %}<p class="messagelist"><strong>Há menos de sete dias consecutivos com publicação programada.</strong></p>{% endif %}
+<ul>
+  {% for label, value in counters %}<li>{{ label }} · {{ value }}</li>{% endfor %}
+  <li>Sugestões pendentes · {{ suggestions }}</li>
+  <li>Dias com conteúdo programado · {{ prepared }}</li>
+  <li>Visualizações · {{ totals.views|default_if_none:0 }}</li>
+  <li>Cliques nas chamadas · {{ totals.clicks|default_if_none:0 }}</li>
+  <li>Tokens de entrada · {{ usage.input|default_if_none:0 }}</li>
+  <li>Tokens de saída · {{ usage.output|default_if_none:0 }}</li>
+  <li>Consumo estimado acumulado · USD {{ usage.cost|default_if_none:0 }}</li>
+</ul>
+{% if next_post %}<p>Próxima publicação · <a href="{% url 'admin:blog_article_change' next_post.pk %}">{{ next_post.title }}</a> · {{ next_post.scheduled_for|date:"d/m/Y" }} às {{ next_time|time:"H:i" }}</p>{% endif %}
+<p><a href="{% url 'admin:blog_calendar' %}">Calendário editorial</a> · <a href="{% url 'admin:blog_suggestion_changelist' %}">Sugestões</a> · <a href="{% url 'admin:blog_aijob_changelist' %}">Histórico da IA</a></p>
+<h2>Artigos mais acessados</h2>
+<ul>{% for item in popular %}<li><a href="{% url 'admin:blog_article_change' item.pk %}">{{ item.title }}</a> · {{ item.views }} visualizações</li>{% empty %}<li>Sem visualizações registradas.</li>{% endfor %}</ul>
+{% endblock %}

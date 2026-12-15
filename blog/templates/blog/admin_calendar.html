@@ -1,0 +1,30 @@
+{% extends 'admin/base_site.html' %}
+{% load static %}
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'blog/calendar.css' %}">{% endblock %}
+{% block content %}
+<p><a href="?month={{ previous|date:'Y-m' }}">Mês anterior</a> · {{ month|date:"F Y" }} · <a href="?month={{ following|date:'Y-m' }}">Próximo mês</a></p>
+<div class="editorial-calendar">
+<table aria-label="Publicações por dia">
+<thead><tr><th>Seg</th><th>Ter</th><th>Qua</th><th>Qui</th><th>Sex</th><th>Sáb</th><th>Dom</th></tr></thead>
+<tbody>
+{% for week in weeks %}
+<tr>{% for cell in week %}
+  <td{% if not cell.in_month %} class="editorial-outside"{% endif %}>
+    <time datetime="{{ cell.date|date:'Y-m-d' }}">{{ cell.date.day }}</time>
+    {% for item in cell.items %}
+    <p class="editorial-{{ item.status }}">
+      <a href="{% url 'admin:blog_article_change' item.pk %}">{{ item.title }}</a><br>{{ item.get_status_display }}
+      {% if item.scheduled_for %}<br><a href="{% url 'admin:blog_editorial' item.pk %}?operation=schedule&day={{ cell.date|date:'Y-m-d' }}">Reagendar</a>{% endif %}
+    </p>
+    {% empty %}{% if cell.in_month %}<small>Sem publicação</small>{% endif %}{% endfor %}
+  </td>
+{% endfor %}</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+<h2>Próximas publicações</h2>
+<ul>{% for item in upcoming %}<li><a href="{% url 'admin:blog_article_change' item.pk %}">{{ item.title }}</a> · {{ item.scheduled_for|date:'d/m/Y' }}</li>{% empty %}<li>Nenhuma publicação agendada.</li>{% endfor %}</ul>
+<h2>Aguardando aprovação</h2>
+<ul>{% for item in pending %}<li><a href="{% url 'admin:blog_editorial' item.pk %}">{{ item.title }}</a> · {{ item.get_status_display }}</li>{% empty %}<li>Nenhum artigo aguardando aprovação.</li>{% endfor %}</ul>
+{% endblock %}

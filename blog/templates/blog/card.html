@@ -1,0 +1,15 @@
+{% load tz %}
+<article class="manual-tutorial blog-card">
+  <a class="blog-card-photo" href="{{ article.get_absolute_url }}" tabindex="-1" aria-hidden="true">
+    <img src="{% url 'blog:cover' article.slug %}" alt="" width="1200" height="675"
+         {% if featured_card %}fetchpriority="high"{% else %}loading="lazy"{% endif %} decoding="async">
+  </a>
+  <div class="manual-tutorial-body">
+    <p class="blog-byline"><a href="{{ article.category.get_absolute_url }}">{{ article.category.name }}</a>
+      · {% timezone 'America/Sao_Paulo' %}<time datetime="{{ article.published_at|date:'c' }}">{{ article.published_at|date:"d/m/Y" }}</time>{% endtimezone %}
+      · {{ article.reading_minutes }} min de leitura</p>
+    <h2><a href="{{ article.get_absolute_url }}">{{ article.title }}</a></h2>
+    <p>{{ article.summary }}</p>
+    <a class="ui-button ui-button-secondary" href="{{ article.get_absolute_url }}" aria-label="Ler artigo {{ article.title }}">Ler artigo</a>
+  </div>
+</article>

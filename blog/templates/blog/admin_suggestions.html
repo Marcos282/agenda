@@ -1,0 +1,7 @@
+{% extends 'admin/change_list.html' %}
+{% block object-tools-items %}
+<li><a href="{% url 'admin:blog_suggestion_generate' %}?count=5">Gerar 5 sugestões</a></li>
+<li><a href="{% url 'admin:blog_suggestion_generate' %}?count=10">Gerar 10 sugestões</a></li>
+<li><a href="{% url 'admin:blog_suggestion_generate' %}?count=30">Gerar 30 sugestões</a></li>
+<li><a class="addlink" href="{% url 'admin:blog_suggestion_add' %}">Adicionar assunto manualmente</a></li>
+{% endblock %}

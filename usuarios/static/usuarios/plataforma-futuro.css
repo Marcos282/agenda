@@ -20,3 +20,39 @@
 .hero-copy{min-width:0}
 .hero-copy h1{font-size:clamp(36px,4.5vw,64px)}
 @media(max-width:680px){.preview-glow{left:-20px;right:-20px}}
+
+.seo-copy {
+  max-width: 76ch;
+}
+
+.seo-copy p,
+.seo-copy li {
+  line-height: 1.65;
+}
+
+.seo-copy h2,
+.seo-copy > section {
+  margin-top: 1.5rem;
+}
+
+.seo-breadcrumbs {
+  margin-bottom: 1rem;
+  line-height: 1.5;
+}
+
+.seo-links {
+  display: grid;
+  gap: .4rem;
+  padding-left: 1.25rem;
+}
+
+.seo-copy a:not(.button),
+.seo-breadcrumbs a {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.seo-copy h1 {
+  font-size: clamp(2.25rem, 6vw, 3.75rem);
+  letter-spacing: -.04em;
+}

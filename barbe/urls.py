@@ -7,19 +7,18 @@ from pagamentos.views import webhook, retorno
 from whatsapp.console import testezap, testes
 from whatsapp.inbox_views import receive
 from whatsapp.reply_views import receive as receive_appointment_reply
-from usuarios.seo import SEGMENTS, robots, segment_page, sitemap
+from usuarios.seo import privacy_page, robots, segment_page, sitemap
+from usuarios.seo_segments import LEGACY_NICHES, NICHE_PAGES
 
 from painel.theme_views import image as theme_image
 
 urlpatterns = [
+    path('blog/', include('blog.urls')),
     path('manual/', manual, name='manual'),
-    *(path(f'agenda-online-{segment}/', segment_page, {'segment': segment}, name=f'agenda-online-{segment}')
-      for segment in SEGMENTS),
+    *(path(f'{slug}/', segment_page, {'slug': slug}, name=slug)
+      for slug in (*NICHE_PAGES, *LEGACY_NICHES)),
     path('whatsapp/respostas/', receive_appointment_reply, name='whatsapp_appointment_reply'),
-    path('politica-de-privacidade/', TemplateView.as_view(
-        template_name='usuarios/politica_privacidade.html',
-        extra_context={'institutional_home': 'https://tacombinado.net/'},
-    ), name='politica_privacidade'),
+    path('politica-de-privacidade/', privacy_page, name='politica_privacidade'),
     path('aparencia/imagem/<str:field>/', theme_image, name='theme_image'),
     path('robots.txt', robots, name='robots'),
     path('sitemap.xml', sitemap, name='sitemap'),

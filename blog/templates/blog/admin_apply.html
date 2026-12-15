@@ -1,0 +1,9 @@
+{% extends 'admin/base_site.html' %}
+{% block content %}
+<p>Confira os campos que substituirão o conteúdo do rascunho. Alterações editoriais em artigos aprovados exigem uma nova aprovação.</p>
+<dl>{% for field, value in values.items %}<dt>{{ field }}</dt><dd>{{ value|linebreaksbr }}</dd>{% endfor %}</dl>
+<form method="post">{% csrf_token %}
+  <button class="button" type="submit" name="confirm" value="yes">Aplicar proposta</button>
+  <a href="{% url 'admin:blog_aijob_change' job.pk %}">Cancelar</a>
+</form>
+{% endblock %}

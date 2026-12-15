@@ -2,7 +2,7 @@ from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LogoutView
 from django.shortcuts import redirect, render
-from django.views.decorators.http import require_http_methods
+from django.views.decorators.http import require_http_methods, require_safe
 from django.views.decorators.cache import never_cache
 from tenants.domains import is_development_public_host, tenant_base_domain_for_host
 from tenants.decorators import tenant_required
@@ -19,7 +19,7 @@ def destino_apos_login(request):
     return None
 
 
-@require_http_methods(["GET"])
+@require_safe
 def home(request, profissional_id=None):
     from django.conf import settings
     from django.core.paginator import Paginator
@@ -36,7 +36,7 @@ def home(request, profissional_id=None):
 
     if request.tenant is None:
         from tenants.pricing import monthly_price
-        from .seo import SEGMENTS, platform_metadata
+        from .seo import niche_links, platform_metadata
         form = EstabelecimentoForm(request.GET if 'estabelecimento' in request.GET else None)
         if form.is_bound and form.is_valid():
             tenant = Tenant.objects.filter(subdomain=form.cleaned_data['estabelecimento'], ativo=True).first()
@@ -49,7 +49,7 @@ def home(request, profissional_id=None):
         return render(request, 'usuarios/plataforma.html', {
             'estabelecimento_form': form,
             'valor_mensalidade': monthly_price(),
-            'segment_links': [(f'agenda-online-{slug}', item['label']) for slug, item in SEGMENTS.items()],
+            'segment_links': niche_links(),
             **platform_metadata(),
         })
 

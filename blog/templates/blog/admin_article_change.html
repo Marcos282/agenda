@@ -1,0 +1,25 @@
+{% extends 'admin/change_form.html' %}
+{% block object-tools-items %}
+<li><a href="{% url 'admin:blog_preview' original.pk %}">Visualizar artigo</a></li>
+<li><a href="{% url 'admin:blog_editorial' original.pk %}">Fluxo editorial e IA</a></li>
+{% if original.status == 'draft' or original.status == 'review' %}
+<li><a href="{% url 'admin:blog_editorial' original.pk %}?operation=generate_draft">Gerar rascunho sem IA</a></li>
+{% endif %}
+{% if original.status != 'published' and original.status != 'archived' %}
+<li><a href="{% url 'admin:blog_editorial' original.pk %}?operation=article">Gerar conteúdo da categoria</a></li>
+{% endif %}
+{% if original.status == 'approved' or original.status == 'scheduled' %}
+<li><a href="{% url 'admin:blog_editorial' original.pk %}?operation=publish">Publicar agora</a></li>
+{% elif original.status == 'draft' or original.status == 'review' or original.status == 'rejected' %}
+<li><a href="{% url 'admin:blog_editorial' original.pk %}?operation=approve_publish">Publicar agora</a></li>
+{% endif %}
+{{ block.super }}
+{% endblock %}
+{% block form_top %}
+{{ block.super }}
+{% if failed_job %}
+<p class="errornote">{{ failed_job.error }}
+  <a href="{% url 'admin:blog_aijob_change' failed_job.pk %}" target="_blank" rel="noopener">Ver erro e tentar novamente em outra aba</a>.
+</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,10 @@
+[Unit]
+Description=Consultar a fila de IA do blog Tá Combinado
+
+[Timer]
+OnBootSec=1min
+OnUnitInactiveSec=1min
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

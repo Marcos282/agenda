@@ -1,23 +1,34 @@
 {% extends 'usuarios/plataforma.html' %}
-{% block navigation %}
-<a href="{% url 'home' %}">Conhecer a plataforma</a>
-<a href="{% url 'manual' %}#primeiros-passos">Como usar</a>
-<a href="{% url 'login' %}" class="button button-outline">Entrar <span aria-hidden="true">↗</span></a>
-{% endblock %}
+{% load static %}
+{% block theme_styles %}<link rel="stylesheet" href="{% static 'usuarios/theme.css' %}">{% endblock %}
+{% block extra_head %}{% include 'usuarios/manual/styles.html' %}{% endblock %}
+{% block body_class %}manual-page niche-page{% endblock %}
+{% block navigation %}{% include 'usuarios/seo_navigation.html' %}{% endblock %}
 {% block content %}
-<section class="future-section container">
-  <nav aria-label="Localização"><a class="text-link" href="{% url 'home' %}">Início</a> / <span aria-current="page">{{ segment.label }}</span></nav>
-  <h1>{{ segment.title }}</h1>
-  <p>{{ segment.intro }}</p>
-  <a class="button button-primary" href="{% url 'registro' %}">Experimentar grátis por 30 dias <span aria-hidden="true">↗</span></a>
+<section class="future-section container niche-hero">
+  {% include 'usuarios/seo_breadcrumbs.html' %}
+  <div class="manual-hero niche-hero-grid">
+    <div class="niche-hero-copy">
+      <h1>{{ segment.title }}</h1>
+      <p>{{ segment.intro }}</p>
+      <a class="ui-button" href="{% url 'registro' %}">Criar minha conta grátis <span aria-hidden="true">↗</span></a>
+      <p class="niche-trial">30 dias para experimentar</p>
+    </div>
+    <img class="niche-hero-photo" src="{{ segment_photo }}" alt="{{ segment_photo_alt }}"
+         width="960" height="640" fetchpriority="high" decoding="async">
+  </div>
 </section>
 <section class="future-section container">
   <div class="section-heading"><h2>Como funciona na sua rotina</h2></div>
-  <div class="feature-grid">
+  <div class="niche-benefits">
     {% for heading, text in segment.benefits %}
-    <article class="feature-card"><h3>{{ heading }}</h3><p>{{ text }}</p></article>
+    <article class="manual-tutorial manual-tutorial-body"><h3>{{ heading }}</h3><p>{{ text }}</p></article>
     {% endfor %}
   </div>
   <p><a class="text-link" href="{% url 'manual' %}#primeiros-passos">Veja como configurar sua agenda no manual <span aria-hidden="true">→</span></a></p>
+</section>
+<section class="future-section container seo-copy">
+  <h2>Outras soluções de agendamento</h2>
+  {% include 'usuarios/seo_niche_links.html' %}
 </section>
 {% endblock %}

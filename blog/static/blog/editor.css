@@ -1,0 +1,32 @@
+.blog-editor { width: min(100%, 55rem); }
+.blog-editor-toolbar,
+.blog-editor-library {
+  display: flex;
+  gap: .4rem;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: .5rem 0;
+}
+.blog-editor button {
+  background: var(--body-bg);
+  color: var(--body-fg);
+  border: 1px solid var(--hairline-color);
+  border-radius: 4px;
+  padding: .45rem .65rem;
+  cursor: pointer;
+}
+.blog-editor-canvas {
+  background: var(--body-bg);
+  color: var(--body-fg);
+  border: 1px solid var(--hairline-color);
+  border-radius: 4px;
+  min-height: 18rem;
+  padding: 1rem;
+  overflow-wrap: anywhere;
+}
+.blog-editor-canvas ul,
+.blog-editor-canvas ol { padding-inline-start: 2rem; }
+.blog-editor-canvas img { display: block; max-width: min(100%, 34rem); height: auto; }
+.blog-editor-canvas img[data-selected] { outline: 2px solid var(--link-fg); }
+.blog-editor-library label { width: auto; }
+.blog-editor [hidden] { display: none; }

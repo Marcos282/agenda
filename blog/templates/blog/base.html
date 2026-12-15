@@ -1,0 +1,13 @@
+{% extends 'usuarios/plataforma.html' %}
+{% load static %}
+{% block theme_styles %}<link rel="stylesheet" href="{% static 'usuarios/theme.css' %}">{% endblock %}
+{% block extra_head %}
+{% include 'usuarios/manual/styles.html' %}
+<link rel="stylesheet" href="{% static 'blog/blog.css' %}">
+{% if not preview %}<link rel="alternate" type="application/rss+xml" title="Blog Tá Combinado" href="{% url 'blog:feed' %}">{% endif %}
+<script src="{% static 'blog/blog.js' %}" defer></script>
+{% endblock %}
+{% block tracking %}{% if not preview %}{{ block.super }}{% endif %}{% endblock %}
+{% block body_class %}manual-page blog-page{% endblock %}
+{% block navigation %}{% include 'usuarios/seo_navigation.html' %}{% endblock %}
+{% block floating_contact %}{% endblock %}

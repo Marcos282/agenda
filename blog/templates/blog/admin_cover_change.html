@@ -1,0 +1,10 @@
+{% extends 'admin/change_form.html' %}
+{% block content %}
+{% if original.pk and not original.approved_at %}
+<form method="post" action="{% url 'admin:blog_cover_approve' original.pk %}">
+  {% csrf_token %}
+  <button class="button" type="submit">Aprovar imagem</button>
+</form>
+{% endif %}
+{{ block.super }}
+{% endblock %}

@@ -1,0 +1,30 @@
+<div class="blog-editor" data-blog-editor>
+  {% include 'django/forms/widgets/textarea.html' %}
+  <div data-editor-controls hidden>
+    <div role="group" aria-label="Formatação do conteúdo" class="blog-editor-toolbar">
+      <button type="button" data-command="formatBlock" data-value="p">Parágrafo</button>
+      <button type="button" data-command="formatBlock" data-value="h2">Subtítulo</button>
+      <button type="button" data-command="formatBlock" data-value="h3">Subseção</button>
+      <button type="button" data-command="bold"><strong>Negrito</strong></button>
+      <button type="button" data-command="italic"><em>Itálico</em></button>
+      <button type="button" data-command="insertUnorderedList">Lista</button>
+      <button type="button" data-command="insertOrderedList">Lista numerada</button>
+      <button type="button" data-command="createLink">Inserir link</button>
+      <button type="button" data-command="unlink">Remover link</button>
+      <button type="button" data-command="undo">Desfazer</button>
+    </div>
+    <div class="blog-editor-canvas" data-editor-canvas contenteditable="true" role="textbox"
+         aria-label="Conteúdo do artigo" aria-multiline="true"></div>
+    <div class="blog-editor-library">
+      <label for="{{ widget.attrs.id }}_library">Imagem no texto</label>
+      <select id="{{ widget.attrs.id }}_library" data-editor-library>
+        <option value="">Selecione uma imagem da biblioteca</option>
+        {% for image in library_images %}
+        <option value="{{ image.id }}" data-url="{{ image.url }}">{{ image.alt }}</option>
+        {% endfor %}
+      </select>
+      <button type="button" data-editor-image>Inserir imagem</button>
+      <button type="button" data-editor-alt>Editar texto alternativo da imagem selecionada</button>
+    </div>
+  </div>
+</div>

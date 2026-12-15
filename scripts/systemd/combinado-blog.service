@@ -1,0 +1,8 @@
+[Unit]
+Description=Verificar publicação diária do blog Tá Combinado
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/marcos/tacombinado_v4/agenda
+ExecStart=/home/marcos/tacombinado_v4/agenda/myenv/bin/python manage.py publicar_artigos
+TimeoutStartSec=50

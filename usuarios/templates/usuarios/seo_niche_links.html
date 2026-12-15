@@ -1,0 +1,5 @@
+<ul class="seo-links">
+  {% for route, label in segment_links %}
+    <li><a href="{% url route %}">{{ label }}</a></li>
+  {% endfor %}
+</ul>

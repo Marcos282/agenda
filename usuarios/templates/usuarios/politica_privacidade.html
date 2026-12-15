@@ -1,14 +1,12 @@
 {% extends 'usuarios/plataforma.html' %}
 {% load static %}
-{% block title %}Política de Privacidade · Tá Combinado{% endblock %}
-{% block description %}Saiba como o Tá Combinado trata dados pessoais, protege informações e recebe solicitações relacionadas à privacidade.{% endblock %}
 {% block tracking %}{% endblock %}
 {% block body_class %}privacy-page{% endblock %}
 {% block extra_head %}
-<link rel="canonical" href="https://tacombinado.net/politica-de-privacidade/">
 <link rel="stylesheet" href="{% static 'usuarios/privacy.css' %}">
 {% endblock %}
-{% block navigation %}<a href="https://tacombinado.net/">Conhecer a plataforma</a><a href="#contato">Contato e direitos</a>{% endblock %}
+{% block navigation %}<a href="{{ institutional_home }}">Conhecer a plataforma</a><a href="#contato">Contato e direitos</a>{% endblock %}
+{% block footer_blog %}{% endblock %}
 {% block floating_contact %}{% endblock %}
 {% block content %}
 <article class="privacy-document container" aria-labelledby="privacy-title">

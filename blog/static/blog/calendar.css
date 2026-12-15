@@ -1,0 +1,9 @@
+.editorial-calendar { overflow-x: auto; }
+.editorial-calendar table { width: 100%; min-width: 760px; table-layout: fixed; }
+.editorial-calendar td { height: 76px; border: 1px solid var(--hairline-color); vertical-align: top; }
+.editorial-calendar small { display: block; margin-top: .4rem; color: var(--body-quiet-color); }
+.editorial-outside { opacity: .6; }
+.editorial-published,
+.editorial-scheduled { padding: .5rem; border-inline-start: 4px solid; }
+.editorial-published { border-color: #408752; }
+.editorial-scheduled { border-color: #7765c7; }

@@ -1,16 +1,17 @@
 import json
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 from xml.sax.saxutils import escape
 
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.http import Http404, HttpResponse
-from django.shortcuts import render
-from django.views.decorators.http import require_GET, require_safe
+from django.shortcuts import redirect, render
+from django.templatetags.static import static
 from django.urls import reverse
+from django.views.decorators.http import require_safe
 from tenants.pricing import monthly_price
 
-from .seo_segments import SEGMENTS
+from .seo_segments import LEGACY_NICHES, NICHE_PAGES, NICHE_PHOTOS
 
 
 def platform_url():
@@ -22,23 +23,23 @@ def platform_url():
     return value.rstrip('/') + '/'
 
 
-def page_metadata(title, description, url, data):
+def page_metadata(title, description, url, data=None):
     return {
         'seo_title': title, 'seo_description': description, 'seo_url': url,
-        'seo_json': json.dumps(data, ensure_ascii=False).replace('<', '\\u003c'),
+        'seo_json': json.dumps(data, ensure_ascii=False).replace('<', '\\u003c') if data else '',
     }
 
 
-def institutional_url(name):
-    return platform_url().rstrip('/') + reverse(name)
+def institutional_url(name, **kwargs):
+    return platform_url().rstrip('/') + reverse(name, kwargs=kwargs)
 
 
 def platform_metadata():
     url = platform_url()
-    title = 'Tá Combinado | Sistema de Agendamento Online para Profissionais'
+    title = 'Sistema de Agendamento para Barbearia e WhatsApp | Tá Combinado'
     description = (
-        'Organize seus agendamentos com o Tá Combinado. Ideal para salões, barbearias, '
-        'podólogos, dentistas e profissionais autônomos. Experimente 30 dias grátis.'
+        'Sistema de agendamento online para barbearias, barbeiros, salões de beleza, dentistas, podólogas e clínicas. '
+        'Agendamento com WhatsApp, confirmações automáticas e agenda online.'
     )
     data = {
         '@context': 'https://schema.org',
@@ -58,24 +59,54 @@ def platform_metadata():
     return page_metadata(title, description, url, data)
 
 
-@require_safe
-def segment_page(request, segment):
-    if request.tenant is not None:
-        raise Http404
-    content = SEGMENTS[segment]
-    title = f"{content['title']} | Tá Combinado"
-    url = institutional_url(f'agenda-online-{segment}')
-    breadcrumbs = {
+def breadcrumbs_metadata(breadcrumbs):
+    root = platform_url().rstrip('/')
+    return {
         '@context': 'https://schema.org',
         '@type': 'BreadcrumbList',
         'itemListElement': [
-            {'@type': 'ListItem', 'position': 1, 'name': 'Início', 'item': platform_url()},
-            {'@type': 'ListItem', 'position': 2, 'name': content['label'], 'item': url},
+            {'@type': 'ListItem', 'position': index, 'name': label, 'item': root + path}
+            for index, (label, path) in enumerate(breadcrumbs, start=1)
         ],
     }
+
+
+def niche_links():
+    return [(slug, content['label']) for slug, content in NICHE_PAGES.items()]
+
+
+@require_safe
+def segment_page(request, slug):
+    if request.tenant is not None:
+        raise Http404
+    if slug in LEGACY_NICHES:
+        return redirect(LEGACY_NICHES[slug], permanent=True)
+    content = NICHE_PAGES[slug]
+    title = f"{content['title']} | Tá Combinado"
+    url = institutional_url(slug)
+    breadcrumbs = [('Início', reverse('home')), (content['label'], reverse(slug))]
+    photo, alt = NICHE_PHOTOS[slug]
+    photo_url = static(f'usuarios/nichos/{photo}')
     return render(request, 'usuarios/seo_segment.html', {
         'segment': content,
-        **page_metadata(title, content['description'], url, breadcrumbs),
+        'segment_photo': photo_url,
+        'segment_photo_alt': alt,
+        'seo_image': urljoin(platform_url(), photo_url),
+        'breadcrumbs': breadcrumbs,
+        'segment_links': [(route, label) for route, label in niche_links() if route != slug],
+        **page_metadata(title, content['description'], url, breadcrumbs_metadata(breadcrumbs)),
+    })
+
+
+@require_safe
+def privacy_page(request):
+    return render(request, 'usuarios/politica_privacidade.html', {
+        'institutional_home': platform_url(),
+        **page_metadata(
+            'Política de Privacidade · Tá Combinado',
+            'Saiba como o Tá Combinado trata dados pessoais, protege informações e recebe solicitações relacionadas à privacidade.',
+            institutional_url('politica_privacidade'),
+        ),
     })
 
 
@@ -100,7 +131,7 @@ def tenant_metadata(*, tenant, profissional=None, address=''):
             'seo_json': json.dumps(data, ensure_ascii=False).replace('<', '\\u003c')}
 
 
-@require_GET
+@require_safe
 def robots(request):
     if settings.DEBUG:
         text = 'User-agent: *\nDisallow: /\n'
@@ -111,12 +142,23 @@ def robots(request):
     return HttpResponse(text, content_type='text/plain; charset=utf-8')
 
 
-@require_GET
+@require_safe
 def sitemap(request):
     location = ''
     if not settings.DEBUG and request.tenant is None:
-        pages = ['home', 'manual', 'politica_privacidade', *(f'agenda-online-{segment}' for segment in SEGMENTS)]
-        location = ''.join(f'<url><loc>{escape(institutional_url(name))}</loc></url>' for name in pages)
+        pages = ['home', 'manual', 'politica_privacidade', *NICHE_PAGES]
+        from blog.models import Article, Category
+
+        urls = [institutional_url(name) for name in pages]
+        published = Article.public()
+        if published.exists():
+            urls.append(institutional_url('blog:index'))
+            blog_categories = Category.objects.filter(article__in=published).distinct()
+            urls.extend(institutional_url('blog:category', slug=slug)
+                        for slug in blog_categories.values_list('slug', flat=True))
+            urls.extend(institutional_url('blog:article', slug=slug)
+                        for slug in published.values_list('slug', flat=True))
+        location = ''.join(f'<url><loc>{escape(url)}</loc></url>' for url in urls)
     elif not settings.DEBUG and request.tenant is not None:
         from profissionais.models import Profissional
         root = f'https://{request.tenant.subdomain}.{settings.STORE_BASE_DOMAIN}'
