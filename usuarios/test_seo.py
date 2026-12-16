@@ -2,6 +2,8 @@ import json
 import re
 from xml.etree import ElementTree
 
+from PIL import Image
+
 from django.contrib.staticfiles import finders
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -14,6 +16,24 @@ from .seo_segments import LEGACY_NICHES, NICHE_PAGES, NICHE_PHOTOS
     PLATFORM_PUBLIC_URL='https://tacombinado.net/',
 )
 class InstitutionalSEOTests(TestCase):
+    def test_home_social_preview(self):
+        asset = 'TaCombinadoAgendamentoFacilotimizada.jpg'
+        url = f'https://tacombinado.net/static/{asset}'
+        response = self.client.get('/', HTTP_HOST='tacombinado.net', secure=True)
+        head = response.content.decode().split('</head>')[0]
+        with Image.open(finders.find(asset)) as image:
+            self.assertEqual(image.format, 'JPEG')
+            expected = {
+                'og:image': url, 'og:image:secure_url': url, 'og:image:type': 'image/jpeg',
+                'og:image:width': str(image.width), 'og:image:height': str(image.height),
+                'og:image:alt': 'Tá Combinado - Sistema de Agendamento Online',
+                'twitter:card': 'summary_large_image', 'twitter:image': url,
+            }
+        for key, value in expected.items():
+            attr = 'property' if key.startswith('og:') else 'name'
+            self.assertEqual(head.count(f'{attr}="{key}"'), 1, key)
+            self.assertIn(f'<meta {attr}="{key}" content="{value}">', head)
+
     def test_indexable_pages_have_unique_metadata_shared_with_social_cards(self):
         seen_titles, seen_descriptions = set(), set()
         pages = ['home', 'manual', 'politica_privacidade', *NICHE_PAGES]

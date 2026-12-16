@@ -56,7 +56,14 @@ def platform_metadata():
              ]},
         ],
     }
-    return page_metadata(title, description, url, data)
+    return {
+        **page_metadata(title, description, url, data),
+        'seo_image': urljoin(url, static('TaCombinadoAgendamentoFacilotimizada.jpg')),
+        'seo_image_alt': 'Tá Combinado - Sistema de Agendamento Online',
+        'seo_image_type': 'image/jpeg',
+        'seo_image_width': 1672,
+        'seo_image_height': 941,
+    }
 
 
 def breadcrumbs_metadata(breadcrumbs):
@@ -91,6 +98,7 @@ def segment_page(request, slug):
         'segment': content,
         'segment_photo': photo_url,
         'segment_photo_alt': alt,
+        'seo_image_alt': alt,
         'seo_image': urljoin(platform_url(), photo_url),
         'breadcrumbs': breadcrumbs,
         'segment_links': [(route, label) for route, label in niche_links() if route != slug],
