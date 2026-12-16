@@ -1,4 +1,5 @@
 {% extends 'admin/change_form.html' %}
+{% load static %}
 {% block object-tools-items %}
 <li><a href="{% url 'admin:blog_preview' original.pk %}">Visualizar artigo</a></li>
 <li><a href="{% url 'admin:blog_editorial' original.pk %}">Fluxo editorial e IA</a></li>
@@ -17,6 +18,16 @@
 {% endblock %}
 {% block form_top %}
 {{ block.super }}
+{% if add %}
+<p id="generation-unavailable" role="alert">Geração indisponível se o script do blog não carregar. Verifique os arquivos estáticos.</p>
+<div id="article-generation" hidden>
+  <input type="hidden" name="preview_job" value="{{ request.POST.preview_job|default:preview_job }}">
+  <button class="button" type="button" data-url="{% url 'admin:blog_article_generate' %}">✨ Gerar conteúdo com IA</button>
+  <progress hidden aria-label="Geração em andamento"></progress>
+  <span role="status" aria-live="polite"></span>
+</div>
+<script defer src="{% static 'blog/generate.js' %}?v=3"></script>
+{% endif %}
 {% if failed_job %}
 <p class="errornote">{{ failed_job.error }}
   <a href="{% url 'admin:blog_aijob_change' failed_job.pk %}" target="_blank" rel="noopener">Ver erro e tentar novamente em outra aba</a>.

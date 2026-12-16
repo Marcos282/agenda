@@ -30,3 +30,7 @@
 .blog-editor-canvas img[data-selected] { outline: 2px solid var(--link-fg); }
 .blog-editor-library label { width: auto; }
 .blog-editor [hidden] { display: none; }
+#article-generation { margin: 12px 0 0; }
+#article-generation .button:disabled { opacity: .6; cursor: wait; }
+#article-generation progress { width: 6rem; margin: 0 .5rem; vertical-align: middle; }
+#article-generation [role=status] { margin-inline-start: .5rem; }

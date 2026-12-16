@@ -2,11 +2,12 @@ import calendar
 from datetime import date, timedelta
 
 from django import forms
+from django.conf import settings
 from django.contrib import admin, messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import Count, Sum
-from django.http import Http404
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.template.response import TemplateResponse
 from django.urls import path, reverse
@@ -184,7 +185,7 @@ ARTICLE_ACTIONS = (
     ('cancel', 'Cancelar agendamento'), ('publish', 'Publicar agora'),
     ('approve_publish', 'Aprovar e publicar agora'), ('reject', 'Rejeitar'), ('archive', 'Arquivar'),
 )
-ARTICLE_AI = tuple((value, label) for value, label in AIJob.Kind.choices if value != AIJob.Kind.SUGGEST)
+ARTICLE_AI = tuple((value, label) for value, label in AIJob.Kind.choices if value not in (AIJob.Kind.SUGGEST, AIJob.Kind.PREVIEW))
 
 
 @admin.register(Article, site=site)
@@ -195,7 +196,7 @@ class ArticleAdmin(NoDeleteAdmin):
     list_filter = ('status', 'category', 'origin')
     autocomplete_fields = ('cover', 'category', 'suggestion')
     readonly_fields = ('origin', 'status', 'approved_at', 'approved_by', 'scheduled_for',
-                       'published_at', 'created_at', 'updated_at', 'views', 'clicks', 'ai_alt', 'ai_links', 'cover_preview')
+                       'published_at', 'created_at', 'updated_at', 'views', 'clicks', 'ai_links', 'cover_preview')
     exclude = ('content_format',)
     change_form_template = 'blog/admin_article_change.html'
     list_select_related = ('category',)
@@ -210,16 +211,65 @@ class ArticleAdmin(NoDeleteAdmin):
             )
         return 'Selecione uma imagem da biblioteca.'
 
+    def preview_content(self, request, pk=None):
+        if not self.has_add_permission(request):
+            raise PermissionDenied
+        if pk is None:
+            subject = request.POST.get('suggestion', '')
+            if not subject.isascii() or not subject.isdigit() or len(subject) > 18:
+                return JsonResponse({'error': 'Selecione um assunto disponível.'}, status=400)
+            try:
+                job = ai.enqueue(AIJob.Kind.PREVIEW, request.user, suggestion=Suggestion(pk=int(subject)))
+            except Suggestion.DoesNotExist:
+                return JsonResponse({'error': 'Assunto indisponível.'}, status=400)
+            except ValidationError as error:
+                return JsonResponse({'error': error.messages[0]}, status=400)
+            if settings.DEBUG:
+                # Runserver local sem o timer do worker. Nunca consuma outras tarefas.
+                if not ai.process_one(preview_id=job.pk):
+                    AIJob.objects.filter(pk=job.pk, status=AIJob.Status.QUEUED).update(
+                        status=AIJob.Status.FAILED, finished_at=local_now(),
+                        error='IA ocupada ou limite de uso atingido. Confira o orçamento e tente novamente.',
+                    )
+            return JsonResponse({'url': admin_link('article_preview_status', job.pk)}, status=202)
+        job = get_object_or_404(AIJob, pk=pk, requested_by=request.user, kind=AIJob.Kind.PREVIEW)
+        if job.status == AIJob.Status.FAILED:
+            return JsonResponse({'error': job.error}, status=422)
+        if job.status != AIJob.Status.DONE:
+            return JsonResponse({}, status=202)
+        return JsonResponse({'fields': job.result, 'job': job.pk, 'suggestion': job.suggestion_id})
+
     def save_model(self, request, obj, form, change):
+        preview_id = request.POST.get('preview_job', '')
+        if not change and obj.suggestion_id and preview_id.isascii() and preview_id.isdigit() and len(preview_id) <= 18:
+            job = AIJob.objects.filter(pk=int(preview_id), kind=AIJob.Kind.PREVIEW, requested_by=request.user,
+                                       suggestion_id=obj.suggestion_id, status=AIJob.Status.DONE).first()
+            if job:
+                edited = any(getattr(obj, key) != value for key, value in job.result.items())
+                obj.origin = Article.Origin.MIXED if edited else Article.Origin.AI
         if change and obj.origin == Article.Origin.AI:
             previous = Article.objects.get(pk=obj.pk)
             if any(getattr(previous, field) != getattr(obj, field) for field in (
-                'title', 'summary', 'content', 'seo_title', 'description', 'keyword', 'author', 'cta_text',
+                'title', 'subtitle', 'summary', 'content', 'seo_title', 'description', 'keyword', 'author', 'cta_text',
             )):
                 obj.origin = Article.Origin.MIXED
         super().save_model(request, obj, form, change)
 
+    def get_changeform_initial_data(self, request):
+        initial = super().get_changeform_initial_data(request)
+        initial.pop('content', None)
+        preview = initial.pop('preview', '')
+        if preview.isdecimal() and len(preview) <= 18:
+            job = AIJob.objects.filter(pk=int(preview), requested_by=request.user, kind=AIJob.Kind.PREVIEW,
+                                       status=AIJob.Status.DONE, suggestion__article__isnull=True,
+                                       suggestion__status__in=ai.PREVIEW_STATUSES).first()
+            if job:
+                initial.update(job.result, suggestion=job.suggestion_id, category=job.suggestion.category_id)
+                request.article_preview_id = job.pk
+        return initial
+
     def render_change_form(self, request, context, add=False, change=False, form_url='', obj=None):
+        context['preview_job'] = getattr(request, 'article_preview_id', '')
         if obj:
             context['failed_job'] = AIJob.objects.filter(article=obj, status=AIJob.Status.FAILED).first()
         return super().render_change_form(request, context, add, change, form_url, obj)
@@ -232,6 +282,8 @@ class ArticleAdmin(NoDeleteAdmin):
     def get_urls(self):
         wrapper = self.admin_site.admin_view
         return [
+            path('gerar-previa/', wrapper(require_POST(self.preview_content)), name='blog_article_generate'),
+            path('gerar-previa/<int:pk>/', wrapper(require_safe(self.preview_content)), name='blog_article_preview_status'),
             path('visao-geral/', wrapper(require_safe(self.overview)), name='blog_overview'),
             path('calendario/', wrapper(require_safe(self.calendar_view)), name='blog_calendar'),
             path('<int:pk>/visualizar/', wrapper(require_safe(self.preview)), name='blog_preview'),
@@ -338,6 +390,8 @@ class AIJobAdmin(ReadOnlyAdmin):
 
     @admin.display(description='Sugestão para o artigo')
     def apply_link(self, obj):
+        if obj.pk and obj.kind == AIJob.Kind.PREVIEW and obj.status == AIJob.Status.DONE:
+            return format_html('<a href="{}?preview={}">Abrir prévia no formulário</a>', admin_link('article_add'), obj.pk)
         if obj.pk and obj.article_id and obj.status == AIJob.Status.DONE and obj.kind != AIJob.Kind.COVER:
             return format_html('<a href="{}">Revisar e aplicar ao rascunho</a>', admin_link('ai_apply', obj.pk))
         if obj.pk and obj.kind == AIJob.Kind.COVER and obj.result.get('cover'):
@@ -353,6 +407,8 @@ class AIJobAdmin(ReadOnlyAdmin):
 
     def retry(self, request, pk):
         previous = get_object_or_404(AIJob, pk=pk, status=AIJob.Status.FAILED)
+        if previous.kind == AIJob.Kind.PREVIEW:
+            return redirect(admin_link('article_add') + f'?suggestion={previous.suggestion_id}')
         try:
             queued = ai.enqueue(previous.kind, request.user, article=previous.article,
                                 suggestion=previous.suggestion, count=previous.count)

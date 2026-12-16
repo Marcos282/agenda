@@ -28,6 +28,20 @@ O endereço `/blog/` lista e pesquisa artigos, `/blog/categoria/<slug>/` mostra 
 
 As migrações incluem 12 categorias, 20 assuntos sugeridos e o primeiro rascunho, **Como ganhar dinheiro cortando cabelo**, ainda sem capa, aprovação ou data.
 
+## Prévia ao adicionar um artigo
+
+Em `/admin/blog/article/add/`, selecione um assunto sugerido ou aprovado sem artigo vinculado e clique em **✨ Gerar conteúdo com IA**. O botão envia somente o identificador do assunto e o token CSRF. O assunto não muda de status. O formulário consulta a tarefa do administrador autenticado. Em produção, o worker processa a prévia. A fila descarta prévias que aguardaram mais de três minutos para iniciar. O navegador espera até cinco minutos.
+
+Em desenvolvimento com `DEBUG=True`, o próprio POST processa somente a prévia solicitada, sem depender do timer. Com o modelo inicial `gpt-5-mini` e ambas as tarifas zeradas, a prévia local usa `gpt-5.4-mini` e estima US$ 0,75 por milhão de tokens de entrada e US$ 4,50 por milhão de saída, conforme [preços do modelo](https://developers.openai.com/api/docs/models/gpt-5.4-mini). O orçamento e o limite diário continuam ativos. Essa escolha não altera as configurações salvas. Em produção, configure um modelo disponível para a chave, preencha as tarifas e ative o worker.
+
+No histórico de IA, o solicitante pode reabrir uma prévia concluída em **Abrir prévia no formulário** enquanto o assunto ainda estiver disponível. Essa ação não consome créditos.
+
+Revise título, subtítulo, slug, resumo, corpo, título SEO, meta descrição, palavras-chave e descrição sugerida para a capa. A sugestão é textual. Selecione a imagem separadamente na biblioteca. O corpo tem de 800 a 1.500 palavras. O servidor aceita blocos de parágrafo, H2, H3 e itens de lista, escapa o texto e sanitiza o HTML. O título do artigo continua sendo o único H1.
+
+**Gerar novamente com IA** pede confirmação. Alterações nos campos de destino durante a espera impedem a substituição. A tarefa fica no histórico de uso. Somente **Salvar** cria o rascunho e o fluxo de aprovação e publicação continua igual.
+
+Para implantar, pare o worker antigo antes de habilitar o novo formulário, aplique `python manage.py migrate` e `python manage.py collectstatic --noinput`, reinicie o serviço web e use a mesma versão do código no worker `combinado-blog-ia`. A migração 0005 acrescenta o subtítulo opcional e o tipo de tarefa de prévia. A geração depende da configuração de IA descrita a seguir.
+
 ## OpenAI e custos
 
 Na edição de um artigo salvo, use **Gerar conteúdo da categoria**. A fila usa o título e a categoria do artigo para orientar o texto. A proposta fica no **Histórico de utilização da IA** para revisão antes de ser aplicada.

@@ -39,7 +39,7 @@ class ArticleForm(forms.ModelForm):
             self.fields['suggestion'].help_text = 'Opcional. Cada assunto pode ser vinculado a um artigo.'
         self.original_content = self.instance.content
         self.original_format = self.instance.content_format
-        if self.original_format == Article.Format.TEXT:
+        if self.original_format == Article.Format.TEXT and (self.instance.pk or not self.initial.get('content')):
             self.initial['content'] = plain_to_html(self.original_content)
 
     def clean_slug(self):
@@ -54,7 +54,7 @@ class ArticleForm(forms.ModelForm):
             raise ValidationError('Insira até 30 imagens da biblioteca por artigo.')
         if Cover.objects.filter(pk__in=cleaned.images).count() != len(cleaned.images):
             raise ValidationError('Uma imagem do conteúdo não foi encontrada na biblioteca.')
-        if cleaned.html == sanitize(self.initial.get('content', '')).html:
+        if cleaned.html == sanitize(self.initial.get('content', '')).html and (self.instance.pk or not cleaned.html):
             self.instance.content_format = self.original_format
             return self.original_content
         self.instance.content_format = Article.Format.HTML

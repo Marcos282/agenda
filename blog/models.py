@@ -148,10 +148,11 @@ class Article(models.Model):
         HTML = 'html', 'Editor visual'
 
     EDITORIAL_FIELDS = (
-        'title', 'slug', 'category_id', 'summary', 'content', 'content_format', 'cover_id', 'seo_title',
+        'title', 'subtitle', 'slug', 'category_id', 'summary', 'content', 'content_format', 'cover_id', 'seo_title',
         'description', 'keyword', 'author', 'cta_text', 'cta_label', 'cta_destination',
     )
     title = models.CharField('Título', max_length=200)
+    subtitle = models.CharField('Subtítulo', max_length=250, blank=True)
     slug = models.SlugField(max_length=180, unique=True, blank=True)
     category = models.ForeignKey(Category, verbose_name='Categoria', on_delete=models.PROTECT)
     suggestion = models.OneToOneField(Suggestion, on_delete=models.PROTECT, null=True, blank=True)
@@ -282,6 +283,7 @@ class PublicationLog(models.Model):
 class AIJob(models.Model):
     class Kind(models.TextChoices):
         SUGGEST = 'suggestions', 'Gerar sugestões'
+        PREVIEW = 'preview', 'Prévia no formulário de artigo'
         ARTICLE = 'article', 'Gerar artigo'
         REWRITE = 'rewrite', 'Reescrever artigo'
         TITLE = 'title', 'Melhorar título'

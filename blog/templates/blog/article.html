@@ -7,6 +7,7 @@
   <header>
     <a href="{{ article.category.get_absolute_url }}">{{ article.category.name }}</a>
     <h1>{{ article.title }}</h1>
+    {% if article.subtitle %}<p>{{ article.subtitle }}</p>{% endif %}
     <p class="blog-byline">{{ article.author }}
       {% if article.published_at %} · {% timezone 'America/Sao_Paulo' %}<time datetime="{{ article.published_at|date:'c' }}">{{ article.published_at|date:"d/m/Y" }}</time>{% endtimezone %}{% endif %}
       · {{ article.reading_minutes }} min de leitura</p>

@@ -8,7 +8,7 @@ from urllib.error import HTTPError, URLError
 
 from django.core.files.storage import FileSystemStorage
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import SimpleTestCase, TestCase
+from django.test import Client, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from PIL import Image
@@ -19,10 +19,19 @@ from .ai import enqueue, process_one
 from .content import sanitize
 from .editorial import EDITORIAL_ZONE, publish_due, transition
 from .models import AIJob, Article, Category, Configuration, Cover, Suggestion
+from .preview import render_preview
 from .tests import HOST, SITE, sample_article
 
 
 class ContentSafetyTests(SimpleTestCase):
+    def test_preview_rejects_markup_and_out_of_range_word_counts(self):
+        for text in ('a ' * 750, 'a ' * 1499, '<script>alert(1)</script>', '&lt;h1&gt;'):
+            with self.subTest(sample=text[:10]), self.assertRaises(ValueError):
+                blocks = [{'tag': 'p', 'text': 'Introdução'}, {'tag': 'h2', 'text': 'Agenda'},
+                          {'tag': 'h3', 'text': 'Exemplo'}, {'tag': 'p', 'text': text},
+                          {'tag': 'p', 'text': 'Conclusão' if text.startswith('a ') else 'a ' * 850}]
+                render_preview({'slug': 'agenda'}, blocks)
+
     def test_only_editorial_markup_and_authorized_image_reference_are_rendered(self):
         stored = sanitize(
             '<h3>Introdução</h3><h2>Introdução</h2><p><b>Texto</b></p>'
@@ -60,6 +69,120 @@ class ManualWorkflowTests(TestCase):
             'keyword': 'agenda', 'author': 'Equipe Tá Combinado', 'cta_text': 'Abra sua agenda.',
             'cta_label': 'Começar', 'cta_destination': 'registro', '_save': 'Salvar', **changes,
         }
+
+    def preview_topic(self):
+        config = Configuration.current()
+        config.ai_enabled = True
+        config.input_rate = config.output_rate = Decimal('1')
+        config.save()
+        return Suggestion.objects.create(title='Agenda', category=self.category, status=Suggestion.Status.APPROVED,
+                                         summary='Organização', keyword='agenda', audience='Gestores', intent='Guia')
+
+    def test_preview_only_fills_form_until_manual_save(self):
+        topic = self.preview_topic()
+        add = reverse('admin:blog_article_add')
+        page = self.client.get(add, **HOST)
+        self.assertContains(page, '✨ Gerar conteúdo com IA', count=1)
+        self.assertContains(page, 'name="ai_alt"')
+        endpoint = reverse('admin:blog_article_generate')
+        payload = {'suggestion': topic.pk}
+        result = self.client.post(endpoint, payload, **HOST)
+        self.assertEqual(result.status_code, 202)
+        url = result.json()['url']
+        self.assertEqual(self.client.post(endpoint, payload, **HOST).status_code, 400)
+        self.assertEqual(self.client.get(url, **HOST).status_code, 202)
+        blocks = [{'tag': tag, 'text': text} for tag, text in [
+            ('p', 'Introdução'), ('h2', 'Organização'), ('h3', 'Exemplo'),
+            ('p', 'Agende um horário. ' * 140), ('li', 'Abra a agenda'), ('li', 'Confira os horários'),
+            ('p', 'Confirme a reserva. ' * 140), ('p', 'Conclusão'),
+        ]]
+        generated = dict(title='Agenda', subtitle='Uma rotina simples', slug='Organize horários',
+                         summary='Resumo', content=blocks, seo_title='Agenda online', description='Descrição',
+                         keyword='agenda, reservas', ai_alt='Pessoa organizando uma agenda')
+        with patch('blog.ai.response_text', return_value=(generated, {})) as provider:
+            self.assertTrue(process_one())
+        prompt = json.loads(provider.call_args.args[0]['input'])
+        self.assertEqual(prompt['assunto'], topic.title)
+        self.assertEqual(prompt['resumo'], topic.summary)
+        self.assertEqual(prompt['intencao'], topic.intent)
+        data = self.client.get(url, **HOST).json()
+        self.assertEqual(data['suggestion'], topic.pk)
+        fields = data['fields']
+        self.assertEqual(fields['slug'], 'organize-horarios')
+        self.assertIn('<h2>Organização</h2><h3>Exemplo</h3>', fields['content'])
+        self.assertIn('<ul><li>', fields['content'])
+        self.assertFalse(Article.objects.filter(suggestion=topic).exists())
+        form = self.article_form(**fields, suggestion=topic.pk, preview_job=data['job'])
+        self.assertEqual(self.client.post(add, form, **HOST).status_code, 302)
+        article = Article.objects.get(suggestion=topic)
+        self.assertEqual(article.origin, Article.Origin.AI)
+        self.assertEqual(article.status, Article.Status.DRAFT)
+        self.assertEqual(article.content_format, Article.Format.HTML)
+        self.assertIsNone(article.scheduled_for)
+        self.assertEqual(article.subtitle, fields['subtitle'])
+
+    def test_preview_requires_admin_csrf_and_rejects_rejected_topic(self):
+        endpoint = reverse('admin:blog_article_generate')
+        topic = self.preview_topic()
+        payload = {'suggestion': topic.pk}
+        self.assertEqual(self.client.get(endpoint, **HOST).status_code, 405)
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.editor)
+        self.assertEqual(client.post(endpoint, payload, **HOST).status_code, 403)
+        self.assertEqual(Client().post(endpoint, payload, **HOST).status_code, 302)
+        topic.status = Suggestion.Status.REJECTED
+        topic.save()
+        self.assertEqual(self.client.post(endpoint, payload, **HOST).status_code, 400)
+        self.assertFalse(AIJob.objects.filter(suggestion=topic).exists())
+
+    @override_settings(DEBUG=True)
+    def test_local_preview_processes_suggested_topic_without_timer(self):
+        config = Configuration.current()
+        config.ai_enabled = True
+        config.save()
+        topic = Suggestion.objects.create(title='Atendimento por horário', category=self.category)
+        other = enqueue(AIJob.Kind.SUGGEST, self.editor, count=5)
+        blocks = [{'tag': tag, 'text': text} for tag, text in [
+            ('p', 'Introdução'), ('h2', 'Organização'), ('h3', 'Exemplo'),
+            ('p', 'Agende um horário. ' * 140), ('p', 'Confirme a reserva. ' * 140),
+        ]]
+        generated = dict(title=topic.title, subtitle='Rotina', slug='horario', summary='Resumo',
+                         content=blocks, seo_title='Agenda', description='Descrição',
+                         keyword='agenda', ai_alt='Pessoa agendando')
+        with patch('blog.ai.response_text', return_value=(generated, {'output_tokens': 1000})) as provider:
+            response = self.client.post(reverse('admin:blog_article_generate'), {'suggestion': topic.pk}, **HOST)
+        self.assertEqual(response.status_code, 202)
+        self.assertEqual(provider.call_args.args[0]['model'], 'gpt-5.4-mini')
+        result = self.client.get(response.json()['url'], **HOST).json()
+        self.assertIn('<h2>Organização</h2>', result['fields']['content'])
+        page = self.client.get(reverse('admin:blog_article_add'), {'preview': result['job']}, **HOST)
+        self.assertContains(page, '&lt;h2&gt;Organização&lt;/h2&gt;')
+        self.assertContains(page, f'name="preview_job" value="{result["job"]}"')
+        self.assertEqual(AIJob.objects.get(pk=result['job']).estimated_cost, Decimal('0.0045'))
+        topic.refresh_from_db()
+        other.refresh_from_db()
+        self.assertEqual(topic.status, Suggestion.Status.SUGGESTED)
+        self.assertEqual(other.status, AIJob.Status.QUEUED)
+        self.assertFalse(Article.objects.filter(suggestion=topic).exists())
+        self.assertEqual(Configuration.current().output_rate, 0)
+
+    def test_expired_preview_is_not_sent_to_provider(self):
+        job = enqueue(AIJob.Kind.PREVIEW, self.editor, suggestion=self.preview_topic())
+        AIJob.objects.filter(pk=job.pk).update(created_at=timezone.now() - timedelta(minutes=4))
+        with patch('blog.ai.request_openai') as api:
+            self.assertFalse(process_one())
+            api.assert_not_called()
+        job.refresh_from_db()
+        self.assertEqual(job.status, AIJob.Status.FAILED)
+
+    def test_invalid_preview_cannot_create_article(self):
+        topic = self.preview_topic()
+        job = enqueue(AIJob.Kind.PREVIEW, self.editor, suggestion=topic)
+        with patch('blog.ai.response_text', return_value=({'content': '<script>bad()</script>'}, {})):
+            self.assertTrue(process_one())
+        job.refresh_from_db()
+        self.assertEqual(job.status, AIJob.Status.FAILED)
+        self.assertFalse(Article.objects.filter(suggestion=topic).exists())
 
     def test_entirely_manual_admin_flow_with_openai_disabled(self):
         self.assertFalse(Configuration.current().ai_enabled)

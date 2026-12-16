@@ -47,7 +47,10 @@ document.addEventListener('DOMContentLoaded', () => {
       return range;
     }
 
-    canvas.addEventListener('input', update);
+    canvas.addEventListener('input', event => {
+      if (!event.isTrusted) remembered = selectedImage = null;
+      update();
+    });
     canvas.addEventListener('blur', remember);
     canvas.addEventListener('paste', event => {
       event.preventDefault();
