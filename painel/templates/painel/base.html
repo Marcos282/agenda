@@ -1,4 +1,4 @@
-{% extends 'usuarios/base.html' %}{% load static %}
+{% extends 'usuarios/base.html' %}{% load static indicadores %}
 {% block public_layout_head %}{% endblock %}
 {% block body_class %}{% endblock %}
 {% block main_class %}{% endblock %}
@@ -30,15 +30,16 @@ main{max-width:900px;margin:32px auto}.toolbar{display:flex;gap:8px;align-items:
 {% block content %}
 {% url 'manual' as manual_path %}
 {% if request.resolver_match.url_name != 'meu_cadastro' %}<nav class="panel-nav" aria-label="Painel administrativo">
-<a class="ui-button ui-button-secondary" href="{% url 'painel:inicio' %}" {% if request.resolver_match.url_name == 'inicio' %}aria-current="page"{% endif %}>Painel</a><a class="ui-button ui-button-secondary" href="{% url 'painel:profissionais' %}" {% if 'profissionais' in request.path %}aria-current="page"{% endif %}>Profissionais</a>
-<a class="ui-button ui-button-secondary" href="{% url 'painel:servicos' %}" {% if request.resolver_match.url_name == 'servicos' or request.resolver_match.url_name == 'servico_novo' or request.resolver_match.url_name == 'servico_editar' %}aria-current="page"{% endif %}>Serviços</a><a class="ui-button ui-button-secondary" href="{% url 'painel:agenda' %}" {% if request.resolver_match.url_name == 'agenda' or request.resolver_match.url_name == 'disponibilidades' %}aria-current="page"{% endif %}>Agenda</a>
-<a class="ui-button ui-button-secondary" href="{% url 'painel:clientes' %}" {% if request.resolver_match.url_name == 'clientes' or request.resolver_match.url_name == 'cliente_historico' %}aria-current="page"{% endif %}>Clientes</a>
+<a class="ui-button ui-button-secondary" href="{% url 'painel:inicio' %}" {% if request.resolver_match.url_name == 'inicio' %}aria-current="page"{% endif %}>Painel</a><a class="ui-button ui-button-secondary" href="{% url 'painel:profissionais' %}" {% if 'profissionais' in request.path and not request.resolver_match.kwargs.indicador %}aria-current="page"{% endif %}>Profissionais</a>
+<a class="ui-button ui-button-secondary" href="{% url 'painel:servicos' %}" {% if request.resolver_match.view_name == 'painel:servicos' or request.resolver_match.url_name == 'servico_novo' or request.resolver_match.url_name == 'servico_editar' %}aria-current="page"{% endif %}>Serviços</a><a class="ui-button ui-button-secondary" href="{% url 'painel:agenda' %}" {% if request.resolver_match.url_name == 'agenda' or request.resolver_match.url_name == 'disponibilidades' %}aria-current="page"{% endif %}>Agenda</a>
+<a class="ui-button ui-button-secondary" href="{% url 'painel:clientes' %}" {% if request.resolver_match.view_name == 'painel:clientes' or request.resolver_match.url_name == 'cliente_historico' %}aria-current="page"{% endif %}>Clientes</a>
 <a class="ui-button ui-button-secondary" href="{% url 'painel:agendamento_novo' %}" {% if request.resolver_match.url_name == 'agendamento_novo' %}aria-current="page"{% endif %}>+ Agendamento</a>
 <a class="ui-button ui-button-secondary" href="{% url 'painel:whatsapp' %}" {% if request.resolver_match.url_name == 'whatsapp' %}aria-current="page"{% endif %}>WhatsApp</a>
 <a class="ui-button ui-button-secondary" href="{% url 'painel:loja_qrcode' %}" {% if request.resolver_match.url_name == 'loja_qrcode' %}aria-current="page"{% endif %}>QR Code da loja</a>
 <a class="ui-button ui-button-secondary" href="{% url 'painel:estilo' %}" {% if request.resolver_match.url_name == 'estilo' or request.resolver_match.url_name == 'estilo_conteudo' or request.resolver_match.url_name == 'logo_history' %}aria-current="page"{% endif %}>Personalização</a>
 <a class="ui-button ui-button-secondary renewal renewal-{{ request.tenant.assinatura.cor }}" href="{% url 'painel:mensalidade' %}" {% if request.resolver_match.url_name == 'mensalidade' %}aria-current="page"{% endif %}>Renovação</a>
 <a class="ui-button ui-button-secondary" href="https://tacombinado.net{{ manual_path }}#primeiros-passos" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">📖</span>&nbsp; Central de Ajuda</a>
+{% if request.user.is_active and request.user.tipo == 'ADMIN' and request.user.tenant_id == request.tenant.pk %}{% menu_indicadores request %}{% endif %}
 </nav>{% endif %}
 {% include 'painel/aviso_assinatura.html' %}
 {% block painel_content %}{% endblock %}

@@ -1,0 +1,16 @@
+{% load static %}
+<button type="button" class="ui-button ui-button-secondary" id="indicadores-toggle"
+        aria-controls="indicadores-menu" aria-expanded="{{ atual|yesno:'true,false,false' }}">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+    <path d="M3 3v18h18M8 17v-6m5 6V4m5 13V8"/>
+  </svg>
+  Indicadores
+  <span aria-hidden="true">⌄</span>
+</button>
+<div id="indicadores-menu" {% if not atual %}hidden{% endif %}>
+  {% for chave, titulo in itens %}
+    <a class="ui-button ui-button-secondary" href="{% url 'painel:indicadores:'|add:chave %}"
+       {% if atual == chave %}aria-current="page"{% endif %}>{{ titulo }}</a>
+  {% endfor %}
+</div>
+<script defer src="{% static 'painel/menu-indicadores.js' %}"></script>

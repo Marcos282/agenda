@@ -1,13 +1,24 @@
-from django.urls import path, re_path
+from django.urls import include, path, re_path
 from django.views.generic import RedirectView
 from . import logo_views
+from . import indicadores
 from . import theme_views, views, agenda_views, agendamento_views, cliente_views, loja_qrcode_views, mensalidade_views
 
 from whatsapp.views import configuracao_whatsapp
 from whatsapp.console import testes
 
 app_name = 'painel'
+
+indicadores_urls = [
+    path('', RedirectView.as_view(pattern_name='painel:indicadores:visao_geral')),
+    path('visao-geral/dados/', indicadores.dados_visao_geral, name='dados_visao_geral'),
+] + [
+    path(chave.replace('_', '-') + '/', indicadores.pagina, {'indicador': chave}, name=chave)
+    for chave in indicadores.INDICADORES
+]
+
 urlpatterns = [
+    path('indicadores/', include((indicadores_urls, 'indicadores'))),
     path('mensalidade/comprovantes/<str:payment_id>/', mensalidade_views.comprovante, name='comprovante_pagamento'),
     path('mensalidade/', mensalidade_views.mensalidade, name='mensalidade'),
     path('meu-cadastro/', views.meu_cadastro, name='meu_cadastro'),

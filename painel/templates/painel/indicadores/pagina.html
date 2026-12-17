@@ -1,0 +1,20 @@
+{% extends 'painel/base.html' %}
+{% load static %}
+{% block title %}{{ titulo }} · Indicadores · {{ request.tenant.nome }}{% endblock %}
+{% block painel_content %}
+  <div class="eyebrow">Indicadores</div>
+  <h1>{{ titulo }}</h1>
+  {% block filtros %}{% endblock %}
+  {% block graficos %}
+    {% for chave in graficos %}
+      <div data-grafico="{{ chave }}" style="width:100%;height:320px"></div>
+    {% empty %}
+      <div class="card">Os gráficos desta seção estarão disponíveis em breve.</div>
+    {% endfor %}
+  {% endblock %}
+  {% if graficos %}
+    {{ graficos|json_script:"indicadores-opcoes" }}
+    <script defer src="{% static 'painel/vendor/echarts-6.0.0/dist/echarts.min.js' %}"></script>
+    <script defer src="{% static 'painel/indicadores.js' %}"></script>
+  {% endif %}
+{% endblock %}

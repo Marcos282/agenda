@@ -1,0 +1,43 @@
+{% extends 'painel/indicadores/pagina.html' %}
+{% load static %}
+{% block extra_head %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'painel/visao-geral.css' %}">
+{% endblock %}
+{% block filtros %}
+<form id="filtros-indicadores" action="{% url 'painel:indicadores:dados_visao_geral' %}">
+  {% for campo in form %}
+    <label {% if campo.name == 'inicio' or campo.name == 'fim' %}data-personalizado hidden{% endif %}>
+      {{ campo.label }}{{ campo }}
+    </label>
+  {% endfor %}
+  <button type="reset" class="ui-button ui-button-secondary">Limpar filtros</button>
+</form>
+<p role="status" id="aviso-indicadores">Carregando indicadores…</p>
+<button type="submit" form="filtros-indicadores" id="repetir" hidden>Tentar novamente</button>
+{% endblock %}
+{% block graficos %}
+<div id="visao-geral" hidden>
+  <div class="resumos">
+    {% include 'painel/indicadores/card.html' with id='total' nome='Total de agendamentos' dica='Todas as reservas com início no período, inclusive cancelamentos e faltas.' %}
+    {% include 'painel/indicadores/card.html' with id='realizados' nome='Atendimentos realizados' dica='Reservas com conclusão confirmada pelo estabelecimento.' %}
+    {% include 'painel/indicadores/card.html' with id='cancelados' nome='Cancelamentos' dica='Reservas canceladas cuja data de atendimento está no período.' %}
+    {% include 'painel/indicadores/card.html' with id='novos' nome='Novos clientes' dica='Clientes cujo primeiro atendimento concluído na loja ocorreu neste período.' %}
+    {% include 'painel/indicadores/card.html' with id='recorrentes' nome='Clientes recorrentes' dica='Clientes atendidos que já tinham atendimento concluído antes do período.' %}
+    {% include 'painel/indicadores/card.html' with id='faturamento' nome='Faturamento estimado' dica='Soma dos preços registrados nas reservas concluídas. O recebimento não é verificado.' %}
+    {% include 'painel/indicadores/card.html' with id='ticket' nome='Ticket médio' dica='Faturamento estimado por atendimento realizado.' %}
+    {% include 'painel/indicadores/card.html' with id='ocupacao' nome='Ocupação da agenda' dica='Tempo reservado dentro da disponibilidade ativa, excluindo faltas e cancelamentos.' %}
+  </div>
+  <p class="nota">O faturamento é uma estimativa baseada nos serviços realizados. Os pagamentos recebidos não são verificados.</p>
+  <div class="graficos">
+    <section class="card"><h2>Evolução dos agendamentos</h2><div data-grafico="evolucao"></div></section>
+    <section class="card"><h2>Serviços mais procurados</h2><div data-grafico="servicos"></div></section>
+    <section class="card"><h2>Situação dos agendamentos</h2><div data-grafico="situacao"></div></section>
+    <section class="card"><h2>Movimento por dia da semana</h2><div data-grafico="semana"></div></section>
+    <section class="card"><h2>Mapa de calor dos horários</h2><div data-grafico="horarios"></div></section>
+  </div>
+</div>
+<script defer src="{% static 'painel/vendor/echarts-6.0.0/dist/echarts.min.js' %}"></script>
+<script defer src="{% static 'painel/indicadores.js' %}"></script>
+<script defer src="{% static 'painel/visao-geral.js' %}"></script>
+{% endblock %}
