@@ -71,6 +71,9 @@ class InstitutionalSEOTests(TestCase):
                     self.assertContains(response, f'<meta property="og:image" content="https://tacombinado.net/static/{asset}">')
                 elif name == 'home':
                     self.assertContains(response, '<title>Sistema de Agendamento para Barbearia e WhatsApp | Tá Combinado</title>')
+                    self.assertContains(response, '<h1>Sistema de agendamento online para <span>barbearias, salões de beleza e clínicas.</span></h1>', html=True)
+                    self.assertContains(response, '<p>Organize sua agenda, reduza faltas com lembretes pelo WhatsApp e permita que seus clientes agendem horários online, 24 horas por dia.</p>', html=True)
+                    self.assertContains(response, f'<meta property="og:description" content="{description}">')
                     self.assertContains(response, 'Sistema de Agendamento Online para Barbearias e Profissionais')
                     self.assertEqual({entry['@type'] for entry in schema['@graph']},
                                      {'Organization', 'WebSite', 'SoftwareApplication'})
