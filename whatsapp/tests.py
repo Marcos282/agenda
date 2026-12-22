@@ -19,6 +19,33 @@ class WhatsAppTests(BookingFixture, TestCase):
         self.config = Configuracao.objects.create(tenant=self.tenant, lembretes_ativos=True)
         self.booking = self.book()
 
+    @override_settings(EVOLUTION_API_URL='http://example.test', EVOLUTION_API_KEY='test')
+    @patch('whatsapp.evolution.request')
+    def test_dashboard_status(self, api):
+        from django.core.cache import cache
+        from .views import _connection_key
+
+        key = _connection_key(self.tenant)
+        self.addCleanup(cache.delete, key)
+        self.client.force_login(self.admin)
+        url = reverse('painel:whatsapp_status')
+        host = {'HTTP_HOST': 'marcos.localhost'}
+        self.assertContains(self.client.get(reverse('painel:inicio'), **host), f'data-whatsapp-status="{url}"')
+        name = evolution.instance(self.tenant)
+        for raw, expected in [('open', 'open'), ('closed', 'close'), ('connecting', 'connecting'), ('unexpected', 'unknown')]:
+            cache.delete(key)
+            api.return_value = [
+                {'name': evolution.instance(self.other), 'state': 'open'},
+                {'name': name, 'state': raw},
+            ]
+            for _ in range(2):
+                self.assertEqual(self.client.get(url, **host).json(), {'state': expected})
+            api.assert_called_once_with('GET', f'/instance/fetchInstances?instanceName={name}')
+            api.reset_mock()
+        cache.delete(key)
+        api.side_effect = evolution.EvolutionError('offline')
+        self.assertEqual(self.client.get(url, **host).json(), {'state': 'unknown'})
+
     @patch('whatsapp.evolution.configured', return_value=False)
     def test_reminder_pagination(self, configured):
         from agenda.models import Agendamento

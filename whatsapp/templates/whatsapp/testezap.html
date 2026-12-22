@@ -5,7 +5,7 @@
 {% block painel_content %}
 <header class="whatsapp-overview test-overview">
 <div class="whatsapp-heading"><div><span class="test-eyebrow">WHATSAPP · {{ request.tenant.nome }}</span><h1>Uma conversa mais perto.</h1><p>Envie uma mensagem e acompanhe as respostas dos seus clientes.</p></div><span id="whatsapp-connection" class="connection-status unknown" role="status">Verificando conexão…</span></div>
-<div class="test-overview-bottom"><p id="whatsapp-connection-number" class="connection-number"></p><a class="ui-button ui-button-secondary" href="{% url 'painel:whatsapp' %}">Configurar WhatsApp ↗</a></div>
+<div class="test-overview-bottom"><p id="whatsapp-connection-number" class="connection-number"></p><a class="ui-button ui-button-secondary" data-whatsapp-link href="{% url 'painel:whatsapp' %}">Configurar WhatsApp ↗</a></div>
 </header>
 <div class="whatsapp-stack test-workspace">
 <section class="card compose-card"><div class="test-section-title"><span class="test-section-icon" aria-hidden="true">↗</span><div><h2>Nova mensagem</h2><p>Escolha o destino e escreva do seu jeito.</p></div></div>

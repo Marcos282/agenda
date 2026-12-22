@@ -2,6 +2,9 @@ from types import SimpleNamespace
 
 from django import forms
 from django.contrib import messages
+from django.core.cache import cache
+from django.http import JsonResponse
+from django.views.decorators.cache import never_cache
 from django.core.paginator import Paginator
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_http_methods
@@ -39,6 +42,53 @@ class RespostaForm(forms.ModelForm):
     class Meta:
         model = Configuracao
         fields = ['confirmar_presenca_whatsapp', 'cancelar_whatsapp', 'cancelamento_antecedencia_minutos']
+
+
+def _connection_key(tenant):
+    return f'whatsapp:connection:v2:{tenant.pk}'
+
+
+def _connection(tenant, *, fresh=False):
+    key = _connection_key(tenant)
+    cached = None if fresh else cache.get(key)
+    if cached is not None:
+        return cached
+
+    info = {'state': 'close'}
+    if evolution.configured():
+        try:
+            info = evolution.connection_info(tenant, scoped=True)
+        except evolution.EvolutionError:
+            info = {'state': 'unknown'}
+
+    state = info['state']
+    if state in ('closed', 'missing'):
+        state = 'close'
+    labels = {
+        'open': ('online', 'Conectado'),
+        'close': ('offline', 'Desconectado'),
+        'connecting': ('pending', 'Conectando'),
+        'unknown': ('unknown', 'Status indisponível'),
+    }
+    if not isinstance(state, str) or state not in labels:
+        state = 'unknown'
+    kind, label = labels[state]
+    connection = {
+        'state': state, 'kind': kind, 'label': label,
+        'number': info.get('number', '') if state == 'open' else '',
+    }
+    cache.set(key, connection, timeout=25)
+    return connection
+
+
+@admin_tenant_required
+@require_http_methods(['GET'])
+@never_cache
+def status_whatsapp(request):
+    connection = _connection(request.tenant)
+    if request.GET.get('details') == '1':
+        return JsonResponse(connection)
+    return JsonResponse({'state': connection['state']})
 
 
 @admin_tenant_required
@@ -92,20 +142,10 @@ def configuracao_whatsapp(request):
 
             except evolution.EvolutionError as exc:
                 messages.error(request, str(exc))
-    connection = {'label': 'Desconectado', 'kind': 'offline', 'number': ''}
-    if evolution.configured():
-        try:
-            info = evolution.connection_info(request.tenant)
-            if info['state'] == 'open':
-                connection.update(label='Conectado', kind='online', number=info['number'])
-                qr = ''
-                status = ''
-            elif info['state'] == 'connecting':
-                connection.update(label='Conectando', kind='pending')
-            elif info['state'] not in {'close', 'closed', 'missing'}:
-                connection.update(label='Status indisponível', kind='unknown')
-        except evolution.EvolutionError:
-            connection.update(label='Status indisponível', kind='unknown')
+    connection = _connection(request.tenant, fresh=True)
+    if connection['state'] == 'open':
+        qr = ''
+        status = ''
     if setup_receiving:
         try:
             ensure_webhook(request.tenant, request=request)

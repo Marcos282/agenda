@@ -1,0 +1,34 @@
+/* A seleção do menu e o hover não devem substituir a cor da conexão. */
+main :is(.panel-nav [data-whatsapp-status], [data-whatsapp-link], [data-whatsapp-badge])[data-state] {
+  background: var(--wa-bg, #F3F4F6);
+  color: var(--wa-text, #374151);
+  border-color: var(--wa-edge, #e2e8f0);
+}
+[data-state="open"] {
+  --wa-bg: #D1E7DD;
+  --wa-text: #166534;
+  --wa-edge: #a3cfbb;
+  --wa-dot: #22c55e;
+}
+[data-state="close"] {
+  --wa-bg: #F8D7DA;
+  --wa-text: #991B1B;
+  --wa-edge: #f1aeb5;
+  --wa-dot: #dc2626;
+}
+[data-state="connecting"] {
+  --wa-bg: #FFF3CD;
+  --wa-text: #664d03;
+  --wa-edge: #ffda6a;
+  --wa-dot: #eab308;
+}
+[data-whatsapp-badge] circle { fill: var(--wa-dot, #94a3b8); }
+@media (prefers-reduced-motion: no-preference) {
+  :is([data-whatsapp-status], [data-whatsapp-link], [data-whatsapp-badge])[data-state="connecting"] {
+    animation: whatsapp-pulse 1.8s ease-in-out infinite;
+  }
+  @keyframes whatsapp-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 transparent; }
+    50% { box-shadow: 0 0 0 4px rgb(234 179 8 / 25%); }
+  }
+}

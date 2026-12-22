@@ -1,5 +1,5 @@
 {% extends 'painel/base.html' %}{% load static %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'painel/inicio.css' %}">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'painel/inicio.css' %}?v=2">{% endblock %}
 {% block painel_content %}
 <div class="dashboard">
   <header class="dashboard-hero">
@@ -53,7 +53,7 @@
     <section class="dashboard-card dashboard-green">
       <span class="dashboard-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11a9 9 0 0 1-13 8l-5 2 1-5A9 9 0 1 1 21 11Z"/><path d="M8 8c0 4 2 6 6 6l2-2-3-1-1 1-2-2 1-1-1-3-2 2Z"/></svg></span>
       <h3>WhatsApp</h3><p>Conecte sua conta e acompanhe os lembretes da agenda.</p>
-      <a class="ui-button dashboard-card-button" href="{% url 'painel:whatsapp' %}">Abrir WhatsApp<span aria-hidden="true">→</span></a>
+      <a class="ui-button dashboard-card-button" data-whatsapp-link href="{% url 'painel:whatsapp' %}">Abrir WhatsApp<span aria-hidden="true">→</span></a>
     </section>
   </div>
 </div>

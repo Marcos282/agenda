@@ -3,7 +3,7 @@ from django.views.generic import RedirectView
 from . import logo_views
 from . import theme_views, views, agenda_views, agendamento_views, cliente_views, loja_qrcode_views, mensalidade_views
 
-from whatsapp.views import configuracao_whatsapp
+from whatsapp.views import configuracao_whatsapp, status_whatsapp
 from whatsapp.console import testes
 
 app_name = 'painel'
@@ -14,6 +14,7 @@ urlpatterns = [
     path('loja/qr/', loja_qrcode_views.loja_qrcode, name='loja_qrcode'),
     path('loja/qr.png', loja_qrcode_views.loja_qrcode_imagem, name='loja_qrcode_imagem'),
     path('loja/profissional/<int:profissional_id>/qr.png', loja_qrcode_views.profissional_qrcode_imagem, name='profissional_qrcode_imagem'),
+    path('whatsapp/status/', status_whatsapp, name='whatsapp_status'),
     path('whatsapp/', configuracao_whatsapp, name='whatsapp'),
     path('testes/', testes, {'route': 'painel:testes'}, name='testes'),
     re_path(r'^whatsapp/testes/?$', RedirectView.as_view(pattern_name='painel:testes', query_string=True)),

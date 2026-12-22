@@ -51,8 +51,11 @@ def request(method, path, payload=None):
         raise EvolutionError('A Evolution retornou uma resposta inválida. Confira a URL e a versão da API.') from None
 
 
-def connection_info(tenant):
-    data = request('GET', '/instance/fetchInstances')
+def connection_info(tenant, *, scoped=False):
+    path = '/instance/fetchInstances'
+    if scoped:
+        path += '?instanceName=' + instance(tenant)
+    data = request('GET', path)
     if not isinstance(data, list):
         raise EvolutionError('Resposta inesperada da Evolution API.')
     for item in data:

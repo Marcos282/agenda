@@ -29,13 +29,13 @@
 <div class="whatsapp-stack">
 <section class="card"><h2>Conexão</h2>
 <div aria-live="polite" style="text-align:center;padding:16px 0">{% include 'whatsapp/connection_badge.html' %}
-<p class="connection-number"><strong>Telefone:</strong> {% if connection.number %}{{ connection.number }}{% elif connection.kind == 'online' %}Número não informado pela API.{% elif connection.label == 'Status indisponível' %}Indisponível no momento.{% else %}Nenhum número conectado.{% endif %}</p>
-{% if connection.label == 'Status indisponível' %}<p>Não foi possível consultar a conexão. Tente verificar novamente.</p>{% endif %}</div>
+<p class="connection-number"><strong>Telefone:</strong> <span data-whatsapp-number>{% if connection.number %}{{ connection.number }}{% elif connection.kind == 'online' %}Número não informado pela API.{% elif connection.label == 'Status indisponível' %}Indisponível no momento.{% else %}Nenhum número conectado.{% endif %}</span></p>
+<p data-whatsapp-error {% if connection.state != 'unknown' %}hidden{% endif %}>Não foi possível consultar a conexão. Tente verificar novamente.</p></div>
 {% if api_configurada %}
 <p>Conecte pelo QR code em WhatsApp → Aparelhos conectados → Conectar aparelho.</p>
 <form method="post">{% csrf_token %}<div class="toolbar">
 <button name="acao" value="conectar">Conectar / gerar QR code</button>
-<button class="ui-button ui-button-secondary" name="acao" value="verificar">Verificar conexão</button>
+<button class="ui-button ui-button-secondary" name="acao" value="verificar" data-whatsapp-link>Verificar conexão</button>
 <button class="ui-button ui-button-quiet" name="acao" value="desconectar">Desconectar</button></div></form>
 {% if receiving %}<p role="status">{{ receiving.message }}</p>{% if not receiving.ready %}
 <form method="post">{% csrf_token %}<button name="acao" value="configurar_recebimento" class="ui-button ui-button-secondary">Tentar configurar recebimento novamente</button></form>
